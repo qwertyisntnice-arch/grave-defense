@@ -3,455 +3,1084 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grave Defense - 夜幕防線</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grave Defense - 墓園防衛戰</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101019;color:#eee;font-family:Arial,"Microsoft JhengHei",sans-serif}
-header{padding:16px;text-align:center;background:#191925;border-bottom:2px solid #623d72}
-h1{margin:0;color:#d9a5ff;letter-spacing:3px}
-.subtitle{color:#aaa;font-size:12px;margin-top:5px}
-.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px}
-.stat{background:#242432;padding:9px 15px;border-radius:8px;border:1px solid #48405a}
-.stat b{color:#e2b0ff}
-main{max-width:1100px;margin:auto;padding:10px}
-.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}
-canvas{width:100%;height:auto;display:block;background:#171e1a;border:2px solid #51425d;border-radius:10px;touch-action:manipulation}
-.panel{background:#1d1d2a;border:1px solid #454052;border-radius:10px;padding:13px;margin-bottom:10px}
-.panel h3{margin:0 0 10px;color:#d9a5ff}
-button{background:#393047;color:white;border:1px solid #73578a;border-radius:7px;padding:10px;cursor:pointer;font-weight:bold}
-button:hover{background:#59416d}
-button:disabled{opacity:.35;cursor:not-allowed}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.tower-btn{width:100%;text-align:left;margin:4px 0;padding:9px}
-.tower-btn small{display:block;color:#bbb;margin-top:4px;font-weight:normal}
-.tower-btn.selected{border:2px solid #e6b5ff;background:#493657}
-#message{color:#f4d18a;min-height:38px;font-size:13px;line-height:1.5}
-#selectedInfo{font-size:13px;line-height:1.7;color:#ccc}
-#log{height:100px;overflow:auto;font-size:12px;color:#aaa;line-height:1.6}
-.help{font-size:12px;color:#aaa;line-height:1.7}
-@media(max-width:750px){.game-layout{grid-template-columns:1fr}.stats{gap:5px}.stat{padding:7px 9px;font-size:12px}}
+:root{--bg:#090d16;--panel:#151d2b;--panel2:#202b3c;--gold:#ffd166;--green:#65df9b;--red:#ff657a;--blue:#65baff}
+body{margin:0;background:var(--bg);color:#edf3ff;font-family:Arial,"Microsoft JhengHei",sans-serif;min-height:100vh}
+button{border:0;border-radius:9px;padding:11px 17px;background:#34445d;color:white;font-weight:bold;cursor:pointer;font-size:14px;transition:.15s}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.primary{background:#277b56}.gold{background:#9b7225}.danger{background:#a53e50}.blue{background:#286d9c}
+.hidden{display:none!important}
+#app{max-width:1100px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(25px,5vw,40px);margin:8px 0;color:#e9f0ff}
+h2{margin:0 0 12px}
+h3{margin:8px 0}
+p{line-height:1.6;color:#c3cee0}
+.panel{background:var(--panel);border:1px solid #2b394e;border-radius:14px;padding:18px;margin:12px 0}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.menu-card{background:var(--panel2);border:1px solid #394a61;padding:17px;border-radius:12px}
+.menu-card button{width:100%;margin-top:8px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:#202b3c;border-radius:9px;padding:10px 14px;flex:1;min-width:115px}
+.stat strong{display:block;font-size:20px;color:var(--gold);margin-top:4px}
+.muted{color:#9eacc2;font-size:13px}
+#gameArea{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;align-items:start}
+#canvasWrap{position:relative;background:#101a20;border:2px solid #344a45;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+#side{display:flex;flex-direction:column;gap:10px}
+#side .panel{margin:0;padding:13px}
+.tower-btn{width:100%;text-align:left;margin:4px 0;background:#26364a}
+.tower-btn small{display:block;color:#c4cfdf;font-weight:normal;margin-top:4px}
+#message{min-height:22px;color:var(--gold);font-size:14px;margin-top:8px}
+#eventOverlay,#endOverlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:15px;z-index:10}
+.modal{width:min(460px,100%);background:#172235;border:1px solid #52647d;border-radius:16px;padding:23px;text-align:center;box-shadow:0 20px 70px #000}
+.modal button{margin:5px}
+#eventText{line-height:1.7;color:#d5dfed}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25364b;padding:10px 18px;border-radius:9px;z-index:20;display:none}
+footer{text-align:center;color:#75849b;font-size:12px;padding:18px}
+@media(max-width:760px){
+ #gameArea{grid-template-columns:1fr}
+ #side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #side .panel:first-child{grid-column:1/-1}
+ #app{padding:10px}
+ .panel{padding:13px}
+}
 </style>
 </head>
 <body>
+<div id="app">
 <header>
-<h1>☠ GRAVE DEFENSE ☠</h1>
-<div class="subtitle">夜幕防線 · SURVIVE THE NIGHT</div>
+  <div>
+    <div class="muted">GRAVE DEFENSE</div>
+    <h1>墓園防衛戰</h1>
+  </div>
+  <button id="fullscreenBtn" class="blue">⛶ 全螢幕</button>
 </header>
 
-<div class="stats">
-<div class="stat">❤️ 生命：<b id="hp">20</b></div>
-<div class="stat">🪙 金幣：<b id="gold">150</b></div>
-<div class="stat">💎 商店代幣：<b id="tokens">0</b></div>
-<div class="stat">🌊 關卡：<b id="wave">0</b></div>
-<div class="stat">🏰 塔房：<b id="towerCount">0/30</b></div>
-<div class="stat">👾 怪物：<b id="enemyCount">0</b></div>
+<section id="homeScreen">
+  <div class="panel">
+    <h2>🌑 黑夜即將降臨</h2>
+    <p>建造防禦塔，抵擋一波又一波的墓園怪物。撐得越久，獲得的獎勵越多。</p>
+    <div class="stats">
+      <div class="stat">商店代幣<strong id="homeTokens">0</strong></div>
+      <div class="stat">最高波數<strong id="homeBest">0</strong></div>
+      <div class="stat">累計勝場<strong id="homeWins">0</strong></div>
+    </div>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-card">
+      <h3>🌙 進入黑夜</h3>
+      <p class="muted">開始新的防守挑戰。</p>
+      <label class="muted" for="difficulty">選擇難度</label>
+      <select id="difficulty" style="width:100%;padding:10px;margin-top:7px;border-radius:8px;background:#25364b;color:white;border:1px solid #52647d">
+        <option value="easy">簡單</option>
+        <option value="normal" selected>普通</option>
+        <option value="hard">困難</option>
+        <option value="nightmare">惡夢</option>
+      </select>
+      <button class="primary" onclick="startGame()">開始遊戲</button>
+    </div>
+    <div class="menu-card">
+      <h3>🛒 商店</h3>
+      <p class="muted">使用商店代幣購買補給。</p>
+      <button onclick="showScreen('shopScreen')">打開商店</button>
+    </div>
+    <div class="menu-card">
+      <h3>⚒️ 永久升級</h3>
+      <p class="muted">永久強化你的防守能力。</p>
+      <button onclick="showScreen('upgradeScreen')">查看升級</button>
+    </div>
+    <div class="menu-card">
+      <h3>🏆 戰績</h3>
+      <p class="muted">查看你的墓園防守紀錄。</p>
+      <button onclick="showScreen('recordScreen')">查看戰績</button>
+    </div>
+  </div>
+</section>
+
+<section id="shopScreen" class="hidden">
+  <div class="panel">
+    <h2>🛒 商店</h2>
+    <p>商店代幣：<strong id="shopTokens" style="color:var(--gold)">0</strong></p>
+    <div class="menu-grid">
+      <div class="menu-card">
+        <h3>❤️ 基地修復</h3>
+        <p>永久購買一次，下一場遊戲基地額外增加 20 點生命。</p>
+        <p class="muted">價格：30 商店代幣</p>
+        <button onclick="buyItem('repair')">購買</button>
+      </div>
+      <div class="menu-card">
+        <h3>💰 初始資金</h3>
+        <p>下一場遊戲開始時，額外獲得 300 戰鬥金幣。</p>
+        <p class="muted">價格：25 商店代幣</p>
+        <button onclick="buyItem('money')">購買</button>
+      </div>
+      <div class="menu-card">
+        <h3>🧊 防禦補給</h3>
+        <p>下一場遊戲所有塔的傷害增加 10%。</p>
+        <p class="muted">價格：35 商店代幣</p>
+        <button onclick="buyItem('damage')">購買</button>
+      </div>
+    </div>
+    <button onclick="showScreen('homeScreen')">返回首頁</button>
+  </div>
+</section>
+
+<section id="upgradeScreen" class="hidden">
+  <div class="panel">
+    <h2>⚒️ 永久升級</h2>
+    <p>商店代幣：<strong id="upgradeTokens" style="color:var(--gold)">0</strong></p>
+    <div id="upgradeList" class="menu-grid"></div>
+    <button onclick="showScreen('homeScreen')">返回首頁</button>
+  </div>
+</section>
+
+<section id="recordScreen" class="hidden">
+  <div class="panel">
+    <h2>🏆 戰績紀錄</h2>
+    <div class="stats">
+      <div class="stat">最高波數<strong id="recordBest">0</strong></div>
+      <div class="stat">累計勝場<strong id="recordWins">0</strong></div>
+      <div class="stat">累計擊殺<strong id="recordKills">0</strong></div>
+      <div class="stat">累計遊玩<strong id="recordGames">0</strong></div>
+    </div>
+    <p id="lastRecord" class="muted"></p>
+    <button onclick="showScreen('homeScreen')">返回首頁</button>
+  </div>
+</section>
+
+<section id="battleScreen" class="hidden">
+  <div class="panel">
+    <div class="stats">
+      <div class="stat">波數<strong id="waveText">1</strong></div>
+      <div class="stat">戰鬥金幣<strong id="goldText">0</strong></div>
+      <div class="stat">基地生命<strong id="hpText">100</strong></div>
+      <div class="stat">怪物數量<strong id="enemyText">0</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button id="pauseBtn" onclick="togglePause()">⏸ 暫停</button>
+      <button id="autoBtn" onclick="toggleAuto()">自動下一波：開</button>
+      <button onclick="goHome()">返回首頁</button>
+      <button id="battleFullscreen" class="blue" onclick="toggleFullscreen()">⛶ 全螢幕</button>
+    </div>
+  </div>
+
+  <div id="gameArea">
+    <div>
+      <div id="canvasWrap">
+        <canvas id="gameCanvas" width="760" height="500"></canvas>
+      </div>
+      <div id="message">選擇右側防禦塔，再點擊地圖建造。</div>
+    </div>
+    <aside id="side">
+      <div class="panel">
+        <h3>🏰 防禦塔商店</h3>
+        <p class="muted">建造費用使用戰鬥金幣，不會扣除商店代幣。</p>
+        <button class="tower-btn" onclick="selectTower('ice')">🧊 冰凍塔
+          <small>建造 250 金幣｜減速敵人</small>
+        </button>
+        <button class="tower-btn" onclick="selectTower('fire')">🔥 火焰塔
+          <small>建造 500 金幣｜範圍傷害</small>
+        </button>
+        <button class="tower-btn" onclick="selectTower('dark')">🌑 黑暗塔
+          <small>建造 750 金幣｜高傷害</small>
+        </button>
+        <p class="muted">已建造：<span id="towerCount">0</span> / 30</p>
+      </div>
+      <div class="panel">
+        <h3>🔧 塔房升級</h3>
+        <p id="selectedInfo" class="muted">點擊地圖上的防禦塔以選取。</p>
+        <button id="upgradeTowerBtn" class="gold" onclick="upgradeSelectedTower()" disabled>升級防禦塔</button>
+        <button id="sellTowerBtn" class="danger" onclick="sellSelectedTower()" disabled>拆除防禦塔</button>
+      </div>
+    </aside>
+  </div>
+</section>
 </div>
 
-<main>
-<div class="game-layout">
-<div>
-<canvas id="game" width="800" height="520"></canvas>
-<div class="panel">
-<h3>⚔ 戰鬥控制</h3>
-<div class="actions">
-<button id="startBtn">▶ 開始下一波</button>
-<button id="autoBtn">🔁 自動下一波：關</button>
-</div>
-<p id="message">選擇右側塔房，再點擊地圖上的空地建造。</p>
-</div>
-<div class="panel">
-<h3>📜 戰鬥紀錄</h3>
-<div id="log">夜幕降臨了……準備防守吧！</div>
-</div>
+<div id="eventOverlay" class="hidden">
+  <div class="modal">
+    <h2 id="eventTitle">🌟 隨機事件</h2>
+    <p id="eventText"></p>
+    <button class="primary" onclick="acceptEvent()">接受事件</button>
+    <button class="danger" id="rejectEventBtn" onclick="rejectEvent()">拒絕事件（100 代幣）</button>
+    <p id="eventHint" class="muted"></p>
+  </div>
 </div>
 
-<div>
-<div class="panel">
-<h3>🏰 塔房商店</h3>
-<p class="help">選擇塔房後，在地圖空地點擊建造。最多只能建造 30 座。</p>
-<button class="tower-btn selected" data-type="ice">
-❄️ 冰凍塔
-<small>價格：1 代幣｜減速敵人</small>
-</button>
-<button class="tower-btn" data-type="fire">
-🔥 火焰塔
-<small>價格：2 代幣｜範圍持續燃燒</small>
-</button>
-<button class="tower-btn" data-type="dark">
-🌑 黑暗塔
-<small>價格：3 代幣｜高傷害攻擊</small>
-</button>
-<div class="help">每完成一關獲得：⌊關卡數 ÷ 2⌋ 代幣。<br>怪物被消滅也會掉落金幣。</div>
+<div id="endOverlay" class="hidden">
+  <div class="modal">
+    <h2 id="endTitle">遊戲結束</h2>
+    <p id="endText"></p>
+    <button class="primary" onclick="startGame()">再玩一次</button>
+    <button onclick="goHome()">返回首頁</button>
+  </div>
 </div>
-
-<div class="panel">
-<h3>⬆ 塔房升級</h3>
-<div id="selectedInfo">尚未選擇塔房。<br>點擊地圖上已建造的塔房查看資訊。</div>
-<div class="actions" style="margin-top:10px">
-<button id="upgradeBtn" disabled>⬆ 升級塔房</button>
-<button id="sellBtn" disabled>出售塔房</button>
-</div>
-</div>
-
-<div class="panel">
-<h3>📖 塔房資料</h3>
-<div class="help">
-❄️ 冰凍塔：降低怪物移動速度。<br><br>
-🔥 火焰塔：對敵人造成持續傷害。<br><br>
-🌑 黑暗塔：攻擊力強，適合對付強敵。<br><br>
-升級可以提升傷害、射程和技能效果。
-</div>
-</div>
-</div>
-</div>
-</main>
+<div id="toast"></div>
+<footer>Grave Defense · 墓園防衛戰</footer>
 
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const W=800,H=520;
-const path=[
-{x:0,y:260},{x:140,y:260},{x:140,y:100},
-{x:350,y:100},{x:350,y:410},
-{x:570,y:410},{x:570,y:190},{x:800,y:190}
+"use strict";
+
+/* =========================
+   存檔與永久資料
+========================= */
+const SAVE_KEY = "graveDefenseSave_v3";
+
+function defaultSave(){
+  return {
+    tokens:0,
+    best:0,
+    wins:0,
+    kills:0,
+    games:0,
+    lastRecord:"",
+    upgrades:{
+      damage:0,
+      health:0,
+      income:0,
+      discount:0
+    },
+    inventory:{
+      repair:0,
+      money:0,
+      damage:0
+    }
+  };
+}
+
+function loadSave(){
+  try{
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if(!data) return defaultSave();
+    const base = defaultSave();
+    return {
+      ...base,
+      ...data,
+      upgrades:{...base.upgrades,...(data.upgrades||{})},
+      inventory:{...base.inventory,...(data.inventory||{})}
+    };
+  }catch(e){
+    return defaultSave();
+  }
+}
+
+let save = loadSave();
+
+function saveData(){
+  localStorage.setItem(SAVE_KEY,JSON.stringify(save));
+  updateHome();
+}
+
+function updateHome(){
+  document.getElementById("homeTokens").textContent=save.tokens;
+  document.getElementById("homeBest").textContent=save.best;
+  document.getElementById("homeWins").textContent=save.wins;
+  document.getElementById("shopTokens").textContent=save.tokens;
+  document.getElementById("upgradeTokens").textContent=save.tokens;
+  document.getElementById("recordBest").textContent=save.best;
+  document.getElementById("recordWins").textContent=save.wins;
+  document.getElementById("recordKills").textContent=save.kills;
+  document.getElementById("recordGames").textContent=save.games;
+  document.getElementById("lastRecord").textContent=save.lastRecord
+    ? "最近紀錄："+save.lastRecord : "目前還沒有遊戲紀錄。";
+  renderUpgrades();
+}
+
+/* =========================
+   畫面切換與商店
+========================= */
+const screens=["homeScreen","shopScreen","upgradeScreen","recordScreen","battleScreen"];
+
+function showScreen(id){
+  screens.forEach(s=>document.getElementById(s).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  if(id==="shopScreen"||id==="upgradeScreen"||id==="recordScreen") updateHome();
+  if(id==="battleScreen") resizeCanvas();
+}
+
+function toast(message){
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.style.display="block";
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>el.style.display="none",2200);
+}
+
+function buyItem(type){
+  const items={
+    repair:{cost:30,label:"基地修復"},
+    money:{cost:25,label:"初始資金"},
+    damage:{cost:35,label:"防禦補給"}
+  };
+  const item=items[type];
+  if(save.tokens<item.cost){
+    toast("商店代幣不足！");
+    return;
+  }
+  save.tokens-=item.cost;
+  save.inventory[type]++;
+  saveData();
+  toast("購買成功："+item.label);
+}
+
+const upgradeDefinitions=[
+  {key:"damage",name:"攻擊強化",desc:"所有防禦塔傷害永久增加 10%。",base:40},
+  {key:"health",name:"基地強化",desc:"每場遊戲基地生命永久增加 15 點。",base:35},
+  {key:"income",name:"戰利品增加",desc:"每次擊殺怪物獲得的戰鬥金幣增加 10%。",base:45},
+  {key:"discount",name:"建造折扣",desc:"防禦塔建造費用永久降低 5%。",base:50}
 ];
 
-const types={
-ice:{name:"冰凍塔",emoji:"❄️",cost:1,range:145,damage:8,rate:850,color:"#71d9ff"},
-fire:{name:"火焰塔",emoji:"🔥",cost:2,range:125,damage:5,rate:500,color:"#ff7948"},
-dark:{name:"黑暗塔",emoji:"🌑",cost:3,range:185,damage:32,rate:1150,color:"#bb83ff"}
-};
+function upgradeCost(item){
+  return item.base*(save.upgrades[item.key]+1);
+}
 
-let gold=150,tokens=0,hp=20,wave=0;
-let towers=[],enemies=[],shots=[],particles=[];
-let selectedType="ice",selectedTower=null;
-let running=false,auto=false,gameOver=false;
-let spawnLeft=0,spawnTimer=0,lastTime=0;
-let enemiesSpawned=0,enemiesKilled=0;
-let nextId=1;
-
-const $=id=>document.getElementById(id);
-function log(s){
- const el=$("log");
- el.innerHTML=s+"<br>"+el.innerHTML;
-}
-function message(s){$("message").textContent=s}
-function updateUI(){
- $("hp").textContent=hp;
- $("gold").textContent=gold;
- $("tokens").textContent=tokens;
- $("wave").textContent=wave;
- $("towerCount").textContent=towers.length+"/30";
- $("enemyCount").textContent=enemies.length;
- $("autoBtn").textContent="🔁 自動下一波："+(auto?"開":"關");
- $("startBtn").disabled=running||gameOver;
- $("startBtn").textContent=running?"⚔ 戰鬥中":"▶ 開始下一波";
- if(selectedTower && towers.includes(selectedTower)){
-  const t=selectedTower,d=types[t.type];
-  $("selectedInfo").innerHTML=
-  `${d.emoji} <b>${d.name}</b><br>
-  等級：${t.level}/10<br>
-  傷害：${Math.round(d.damage*(1+(t.level-1)*.65))}<br>
-  射程：${Math.round(d.range+(t.level-1)*9)}<br>
-  攻擊速度：${Math.round(d.rate/(1+(t.level-1)*.08))} ms<br>
-  升級費用：${t.level>=10?"已滿級":upgradeCost(t)} 金幣`;
-  $("upgradeBtn").disabled=t.level>=10||gold<upgradeCost(t)||gameOver;
-  $("sellBtn").disabled=gameOver;
- }else{
-  selectedTower=null;
-  $("selectedInfo").textContent="尚未選擇塔房。點擊地圖上的塔房查看資訊。";
-  $("upgradeBtn").disabled=true;$("sellBtn").disabled=true;
- }
-}
-function upgradeCost(t){return 35+t.level*35}
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function pathPoint(x,y){
- for(let i=0;i<path.length-1;i++){
-  const a=path[i],b=path[i+1];
-  const dx=b.x-a.x,dy=b.y-a.y;
-  const len=dx*dx+dy*dy;
-  const u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/len));
-  if(Math.hypot(x-(a.x+u*dx),y-(a.y+u*dy))<38)return true;
- }
- return false;
-}
-function startWave(){
- if(running||gameOver)return;
- wave++;
- running=true;
- spawnLeft=7+wave*3;
- enemiesSpawned=0;enemiesKilled=0;
- spawnTimer=0;
- log("🌊 第 "+wave+" 關開始！");
- message("第 "+wave+" 關正在進行！");
- updateUI();
-}
-function spawnEnemy(){
- const boss=wave%5===0&&enemiesSpawned===0;
- const maxHp=(22+wave*12)*(boss?5:1);
- enemies.push({
-  id:nextId,x:0,y:260,segment:0,progress:0,
-  maxHp,hp:maxHp,
-  speed:(boss?35:55+Math.min(wave*2,35)),
-  slow:0,burn:0,burnTick:0,
-  reward:boss?35:8+Math.floor(wave/2),
-  boss
- });
- enemiesSpawned++;
-}
-function finishWave(){
- running=false;
- const reward=Math.floor(wave/2);
- tokens+=reward;
- gold+=25+wave*5;
- log("✅ 第 "+wave+" 關完成！獲得 "+reward+" 代幣及金幣。");
- message("第 "+wave+" 關完成！獲得 "+reward+" 商店代幣。");
- updateUI();
- if(auto&&!gameOver){
-  setTimeout(()=>{if(auto&&!running&&!gameOver)startWave()},1600);
- }
-}
-function damageEnemy(e,damage){
- e.hp-=damage;
- if(e.hp<=0){
-  gold+=e.reward;
-  enemiesKilled++;
-  for(let i=0;i<7;i++)particles.push({
-   x:e.x,y:e.y,vx:(Math.random()-.5)*100,
-   vy:(Math.random()-.5)*100,life:.5,color:"#c58aff"
+function renderUpgrades(){
+  const el=document.getElementById("upgradeList");
+  if(!el)return;
+  el.innerHTML="";
+  upgradeDefinitions.forEach(item=>{
+    const level=save.upgrades[item.key];
+    const cost=upgradeCost(item);
+    const card=document.createElement("div");
+    card.className="menu-card";
+    card.innerHTML=`
+      <h3>${item.name}</h3>
+      <p>${item.desc}</p>
+      <p class="muted">目前等級：${level}</p>
+      <p class="muted">升級價格：${cost} 商店代幣</p>
+      <button ${save.tokens<cost?"disabled":""}>升級</button>`;
+    card.querySelector("button").addEventListener("click",()=>{
+      if(save.tokens<cost){toast("商店代幣不足！");return;}
+      save.tokens-=cost;
+      save.upgrades[item.key]++;
+      saveData();
+      toast(item.name+"升級成功！");
+    });
+    el.appendChild(card);
   });
-  return true;
- }
- return false;
 }
-function placeTower(x,y){
- if(towers.length>=30){message("塔房已達到 30 座上限！");return}
- if(tokens<types[selectedType].cost){
-  message("商店代幣不足！需要 "+types[selectedType].cost+" 枚。");return;
- }
- if(pathPoint(x,y)){message("不能建造在怪物道路上！");return}
- if(towers.some(t=>dist(t,{x,y})<42)){
-  message("塔房距離太近！");return
- }
- tokens-=types[selectedType].cost;
- const t={id:nextId++,type:selectedType,x,y,level:1,cooldown:0};
- towers.push(t);selectedTower=t;
- log("🏰 建造了 "+types[selectedType].name+"！");
- message("建造成功！點擊塔房可以升級。");
- updateUI();
-}
-function upgradeTower(){
- const t=selectedTower;
- if(!t||t.level>=10)return;
- const cost=upgradeCost(t);
- if(gold<cost)return;
- gold-=cost;t.level++;
- log("⬆ "+types[t.type].name+" 升級至 Lv."+t.level);
- updateUI();
-}
-function sellTower(){
- if(!selectedTower)return;
- const t=selectedTower;
- gold+=Math.floor(types[t.type].cost*12+t.level*18);
- towers=towers.filter(x=>x!==t);
- selectedTower=null;
- log("出售了一座塔房。");
- updateUI();
-}
-function selectTower(t){
- selectedTower=t;updateUI();
- message(types[t.type].name+" 已選取，可以進行升級或出售。");
-}
-function attackTower(t,dt){
- const d=types[t.type];
- t.cooldown-=dt;
- if(t.cooldown>0)return;
- const range=d.range+(t.level-1)*9;
- const target=enemies.filter(e=>e.hp>0&&dist(t,e)<=range)
-  .sort((a,b)=>b.segment+b.progress-a.segment-a.progress)[0];
- if(!target)return;
- t.cooldown=d.rate/(1+(t.level-1)*.08);
- const damage=d.damage*(1+(t.level-1)*.65);
- if(t.type==="ice"){
-  target.hp-=damage;
-  target.slow=1.8;
-  shots.push({x1:t.x,y1:t.y,x2:target.x,y2:target.y,life:.17,color:d.color});
- }else if(t.type==="fire"){
-  target.hp-=damage;
-  target.burn=2.5;
-  target.burnTick=0;
-  shots.push({x1:t.x,y1:t.y,x2:target.x,y2:target.y,life:.17,color:d.color});
- }else{
-  target.hp-=damage;
-  shots.push({x1:t.x,y1:t.y,x2:target.x,y2:target.y,life:.22,color:d.color});
- }
- if(target.hp<=0){
-  gold+=target.reward;
-  enemiesKilled++;
-  target.dead=true;
- }
-}
-function update(dt){
- if(running&&!gameOver){
-  spawnTimer-=dt;
-  if(spawnLeft>0&&spawnTimer<=0){
-   spawnEnemy();spawnLeft--;
-   spawnTimer=Math.max(.38,1.1-wave*.025);
-  }
- }
- for(const e of enemies){
-  if(e.dead)continue;
-  if(e.slow>0)e.slow-=dt;
-  if(e.burn>0){
-   e.burn-=dt;e.burnTick-=dt;
-   if(e.burnTick<=0){
-    e.hp-=types.fire.damage*.65;
-    e.burnTick=.45;
-   }
-  }
-  if(e.hp<=0){e.dead=true;gold+=e.reward;enemiesKilled++;continue}
-  if(e.segment<path.length-1){
-   const a=path[e.segment],b=path[e.segment+1];
-   const length=Math.hypot(b.x-a.x,b.y-a.y);
-   const speed=e.speed*(e.slow>0?.48:1)*dt;
-   e.progress+=speed/length;
-   while(e.progress>=1&&e.segment<path.length-1){
-    e.progress-=1;e.segment++;
-   }
-   if(e.segment>=path.length-1){
-    e.x=b.x;e.y=b.y;hp--;e.dead=true;
-    log("💔 怪物突破防線！基地生命 -1");
-    if(hp<=0)endGame();
-   }else{
-    const p=path[e.segment],q=path[e.segment+1];
-    e.x=p.x+(q.x-p.x)*e.progress;
-    e.y=p.y+(q.y-p.y)*e.progress;
-   }
-  }
- }
- enemies=enemies.filter(e=>!e.dead);
- for(const t of towers)attackTower(t,dt);
- shots.forEach(s=>s.life-=dt);
- shots=shots.filter(s=>s.life>0);
- particles.forEach(p=>{
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
- });
- particles=particles.filter(p=>p.life>0);
- if(running&&spawnLeft===0&&enemies.length===0)finishWave();
- updateUI();
-}
-function endGame(){
- gameOver=true;running=false;auto=false;
- log("☠ 遊戲結束！你成功抵抗了 "+wave+" 關。");
- message("遊戲結束！按重新開始重新挑戰。");
- $("startBtn").textContent="重新開始";
- $("startBtn").disabled=false;
-}
-function resetGame(){
- gold=150;tokens=0;hp=20;wave=0;
- towers=[];enemies=[];shots=[];particles=[];
- selectedTower=null;running=false;auto=false;gameOver=false;
- nextId=1;
- $("startBtn").textContent="▶ 開始下一波";
- log("新的防守開始！");
- message("選擇塔房並開始防守！");
- updateUI();
-}
-function draw(){
- ctx.clearRect(0,0,W,H);
- ctx.fillStyle="#18231c";ctx.fillRect(0,0,W,H);
- // 地面格線
- ctx.strokeStyle="#26362a";ctx.lineWidth=1;
- for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
- for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- // 道路
- ctx.lineCap="round";ctx.lineJoin="round";
- ctx.strokeStyle="#51483e";ctx.lineWidth=75;
- ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
- ctx.strokeStyle="#786a57";ctx.lineWidth=2;ctx.setLineDash([10,12]);
- ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);
- // 基地
- ctx.fillStyle="#a7d17c";ctx.font="30px Arial";ctx.fillText("🏰",730,150);
- ctx.font="12px Arial";ctx.fillStyle="#fff";ctx.fillText("基地",744,170);
- // 塔
- for(const t of towers){
-  const d=types[t.type];
-  if(t===selectedTower){
-   ctx.beginPath();ctx.arc(t.x,t.y,d.range+(t.level-1)*9,0,Math.PI*2);
-   ctx.fillStyle="rgba(180,130,255,.08)";ctx.fill();
-   ctx.strokeStyle="#d9a5ff";ctx.lineWidth=1;ctx.stroke();
-  }
-  ctx.beginPath();ctx.arc(t.x,t.y,18,0,Math.PI*2);
-  ctx.fillStyle="#30283a";ctx.fill();
-  ctx.strokeStyle=d.color;ctx.lineWidth=3;ctx.stroke();
-  ctx.font="22px Arial";ctx.textAlign="center";
-  ctx.fillText(d.emoji,t.x,t.y+8);
-  ctx.font="10px Arial";ctx.fillStyle="#fff";
-  ctx.fillText("Lv."+t.level,t.x,t.y+31);
- }
- // 怪物
- for(const e of enemies){
-  ctx.beginPath();ctx.arc(e.x,e.y,e.boss?17:12,0,Math.PI*2);
-  ctx.fillStyle=e.boss?"#d24a62":"#8d4655";ctx.fill();
-  ctx.strokeStyle=e.slow>0?"#72dcff":"#e3a0aa";ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle="#222";ctx.fillRect(e.x-17,e.y-23,34,5);
-  ctx.fillStyle=e.boss?"#ffbd54":"#77e078";
-  ctx.fillRect(e.x-17,e.y-23,34*Math.max(0,e.hp/e.maxHp),5);
-  if(e.boss){ctx.font="12px Arial";ctx.fillStyle="white";ctx.textAlign="center";ctx.fillText("BOSS",e.x,e.y-30)}
- }
- // 攻擊光線
- for(const s of shots){
-  ctx.globalAlpha=Math.max(0,s.life/.22);
-  ctx.strokeStyle=s.color;ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.stroke();
-  ctx.globalAlpha=1;
- }
- for(const p of particles){
-  ctx.globalAlpha=Math.max(0,p.life*2);
-  ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,4,4);
-  ctx.globalAlpha=1;
- }
- if(gameOver){
-  ctx.fillStyle="rgba(0,0,0,.7)";ctx.fillRect(0,0,W,H);
-  ctx.textAlign="center";ctx.fillStyle="#ff7c94";
-  ctx.font="bold 46px Arial";ctx.fillText("GAME OVER",W/2,H/2);
-  ctx.font="18px Arial";ctx.fillStyle="white";
-  ctx.fillText("你成功抵抗了 "+wave+" 關",W/2,H/2+38);
- }
-}
-function loop(time){
- const dt=Math.min((time-lastTime)/1000||0,.05);lastTime=time;
- update(dt);draw();requestAnimationFrame(loop);
-}
-canvas.addEventListener("click",e=>{
- if(gameOver)return;
- const rect=canvas.getBoundingClientRect();
- const x=(e.clientX-rect.left)*W/rect.width;
- const y=(e.clientY-rect.top)*H/rect.height;
- const found=[...towers].reverse().find(t=>dist(t,{x,y})<23);
- if(found){selectTower(found);return}
- placeTower(x,y);
-});
-document.querySelectorAll(".tower-btn").forEach(btn=>{
- btn.addEventListener("click",()=>{
-  selectedType=btn.dataset.type;
-  document.querySelectorAll(".tower-btn").forEach(b=>b.classList.remove("selected"));
-  btn.classList.add("selected");
-  selectedTower=null;updateUI();
-  message("已選擇 "+types[selectedType].name+"，請點擊地圖空地建造。");
- });
-});
-$("startBtn").onclick=()=>gameOver?resetGame():startWave();
-$("autoBtn").onclick=()=>{
- auto=!auto;updateUI();
- message(auto?"已開啟自動下一波。":"已關閉自動下一波。");
- if(auto&&!running&&!gameOver)startWave();
+
+/* =========================
+   遊戲設定
+========================= */
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+
+const difficultySettings={
+  easy:{name:"簡單",growth:1.12},
+  normal:{name:"普通",growth:1.20},
+  hard:{name:"困難",growth:1.32},
+  nightmare:{name:"惡夢",growth:1.48}
 };
-$("upgradeBtn").onclick=upgradeTower;
-$("sellBtn").onclick=sellTower;
-updateUI();
-requestAnimationFrame(loop);
+
+const towerTypes={
+  ice:{
+    name:"冰凍塔",cost:250,damage:12,range:115,rate:850,color:"#75d9ff",
+    slow:0.55
+  },
+  fire:{
+    name:"火焰塔",cost:500,damage:22,range:105,rate:1050,color:"#ff9352",
+    splash:48
+  },
+  dark:{
+    name:"黑暗塔",cost:750,damage:48,range:155,rate:1250,color:"#bd8bff"
+  }
+};
+
+let game=null;
+let selectedType="ice";
+let selectedTower=null;
+let running=false;
+let lastFrame=0;
+let spawnTimer=0;
+let autoNext=true;
+let pendingEvent=null;
+let gameLoopId=null;
+
+function newGameState(){
+  const bonus=save.inventory;
+  const baseHP=100+save.upgrades.health*15+bonus.repair*20;
+  const startingGold=600+bonus.money*300;
+  const damageBonus=1+save.upgrades.damage*0.10+bonus.damage*0.10;
+  const state={
+    wave:1,
+    gold:startingGold,
+    hp:baseHP,
+    maxHp:baseHP,
+    enemies:[],
+    towers:[],
+    projectiles:[],
+    kills:0,
+    paused:false,
+    gameOver:false,
+    waveActive:false,
+    spawnLeft:0,
+    damageBonus,
+    difficulty:document.getElementById("difficulty").value,
+    lastTime:0,
+    nextWavePending:false,
+    eventWaiting:false
+  };
+  save.inventory.repair=0;
+  save.inventory.money=0;
+  save.inventory.damage=0;
+  saveData();
+  return state;
+}
+
+function startGame(){
+  document.getElementById("eventOverlay").classList.add("hidden");
+  document.getElementById("endOverlay").classList.add("hidden");
+  game=newGameState();
+  selectedTower=null;
+  selectedType="ice";
+  running=true;
+  spawnTimer=0;
+  lastFrame=0;
+  pendingEvent=null;
+  showScreen("battleScreen");
+  updateBattleUI();
+  drawGame();
+  startWave();
+  if(gameLoopId) cancelAnimationFrame(gameLoopId);
+  gameLoopId=requestAnimationFrame(loop);
+}
+
+function goHome(){
+  running=false;
+  if(gameLoopId) cancelAnimationFrame(gameLoopId);
+  document.getElementById("eventOverlay").classList.add("hidden");
+  document.getElementById("endOverlay").classList.add("hidden");
+  showScreen("homeScreen");
+}
+
+function togglePause(){
+  if(!game||game.gameOver)return;
+  game.paused=!game.paused;
+  document.getElementById("pauseBtn").textContent=game.paused?"▶ 繼續":"⏸ 暫停";
+  if(!game.paused) lastFrame=performance.now();
+}
+
+function toggleAuto(){
+  autoNext=!autoNext;
+  document.getElementById("autoBtn").textContent="自動下一波："+(autoNext?"開":"關");
+}
+
+function selectTower(type){
+  selectedType=type;
+  selectedTower=null;
+  updateBattleUI();
+  document.getElementById("message").textContent=
+    "已選擇"+towerTypes[type].name+"，點擊地圖空地建造。";
+}
+
+/* =========================
+   波數與敵人
+========================= */
+function waveMultiplier(){
+  const growth=difficultySettings[game.difficulty].growth;
+  return Math.pow(growth,game.wave-1);
+}
+
+function startWave(){
+  if(!game||game.gameOver||game.paused||game.eventWaiting)return;
+  if(game.waveActive)return;
+  game.waveActive=true;
+  game.nextWavePending=false;
+  const mult=waveMultiplier();
+  const count=Math.max(5,Math.floor((7+game.wave*2)*Math.pow(mult,0.35)));
+  game.spawnLeft=count;
+  spawnTimer=0;
+  document.getElementById("message").textContent=
+    "第 "+game.wave+" 波怪物來襲！";
+  updateBattleUI();
+}
+
+function spawnEnemy(){
+  const mult=waveMultiplier();
+  const boss=game.wave%5===0&&game.spawnLeft===1;
+  const hpBase=boss?260:45;
+  const hp=hpBase*mult*(boss?1.6:1);
+  const speedBase=boss?30:43;
+  const speed=speedBase*Math.pow(mult,0.2)*(boss?0.75:1);
+  game.enemies.push({
+    x:canvas.width+15,
+    y:random(70,canvas.height-70),
+    hp,maxHp:hp,
+    speed,
+    radius:boss?22:12,
+    reward:boss?100:12,
+    boss,
+    slowUntil:0,
+    burnUntil:0,
+    burnTick:0,
+    dead:false
+  });
+  game.spawnLeft--;
+}
+
+function random(min,max){return Math.random()*(max-min)+min;}
+
+function finishWave(){
+  if(!game||game.gameOver)return;
+  game.waveActive=false;
+  game.gold+=Math.floor(100+game.wave*18);
+  const reward=Math.floor(game.wave/2);
+  save.tokens+=reward;
+  save.best=Math.max(save.best,game.wave);
+  saveData();
+  updateBattleUI();
+
+  document.getElementById("message").textContent=
+    "第 "+game.wave+" 波完成！獲得 "+reward+" 商店代幣。";
+
+  if(Math.random()<0.42){
+    triggerRandomEvent();
+  }else{
+    scheduleNextWave();
+  }
+}
+
+function scheduleNextWave(){
+  if(!game||game.gameOver)return;
+  if(autoNext){
+    game.nextWavePending=true;
+    setTimeout(()=>{
+      if(game&&running&&!game.gameOver&&!game.paused&&!game.eventWaiting&&game.nextWavePending){
+        game.wave++;
+        startWave();
+      }
+    },2200);
+  }else{
+    game.nextWavePending=true;
+    document.getElementById("message").textContent+=" 點擊畫面提示或開啟自動下一波繼續。";
+  }
+}
+
+/* =========================
+   隨機事件
+========================= */
+const events=[
+  {title:"🌿 墓園祝福",text:"古老的守墓人賜予你祝福，基地恢復 25 點生命。",effect:()=>{game.hp=Math.min(game.maxHp,game.hp+25);}},
+  {title:"💰 意外收穫",text:"你在墓碑旁發現一袋金幣，獲得 250 戰鬥金幣。",effect:()=>{game.gold+=250;}},
+  {title:"🔥 地獄之火",text:"火焰暫時附著在所有防禦塔上，下一波防禦塔傷害增加 25%。",effect:()=>{game.damageBonus*=1.25;}},
+  {title:"🧟 怪物暴動",text:"怪物受到神秘力量影響，基地受到 15 點傷害，但你獲得 150 戰鬥金幣。",effect:()=>{game.hp=Math.max(1,game.hp-15);game.gold+=150;}},
+  {title:"🛡️ 守護結界",text:"神秘結界保護基地，下一波基地受到的傷害降低。",effect:()=>{game.hp=Math.min(game.maxHp,game.hp+15);}}
+];
+
+function triggerRandomEvent(){
+  if(!game)return;
+  pendingEvent=events[Math.floor(Math.random()*events.length)];
+  game.eventWaiting=true;
+  game.nextWavePending=true;
+  document.getElementById("eventTitle").textContent=pendingEvent.title;
+  document.getElementById("eventText").textContent=pendingEvent.text;
+  document.getElementById("eventHint").textContent=
+    "接受事件可立即獲得效果；拒絕需要 100 商店代幣。";
+  const reject=document.getElementById("rejectEventBtn");
+  reject.disabled=save.tokens<100;
+  reject.textContent=save.tokens>=100?"拒絕事件（100 代幣）":"代幣不足，無法拒絕";
+  document.getElementById("eventOverlay").classList.remove("hidden");
+}
+
+function acceptEvent(){
+  if(!pendingEvent||!game)return;
+  pendingEvent.effect();
+  closeEvent();
+  toast("已接受隨機事件！");
+}
+
+function rejectEvent(){
+  if(!pendingEvent||!game)return;
+  if(save.tokens<100){
+    toast("商店代幣不足，無法拒絕事件！");
+    return;
+  }
+  save.tokens-=100;
+  saveData();
+  closeEvent();
+  toast("已拒絕隨機事件。");
+}
+
+function closeEvent(){
+  pendingEvent=null;
+  game.eventWaiting=false;
+  document.getElementById("eventOverlay").classList.add("hidden");
+  updateBattleUI();
+  if(game.nextWavePending){
+    if(autoNext){
+      setTimeout(()=>{
+        if(game&&running&&!game.gameOver&&!game.paused&&!game.eventWaiting){
+          game.wave++;
+          startWave();
+        }
+      },1200);
+    }else{
+      document.getElementById("message").textContent="事件已結束，準備好後點擊「下一波」繼續。";
+    }
+  }
+}
+
+/* 手動下一波：在地圖上點擊空白區以外的提示按鈕也可使用 */
+function manualNextWave(){
+  if(!game||game.gameOver||game.waveActive||game.eventWaiting)return;
+  if(game.nextWavePending){
+    game.wave++;
+    startWave();
+  }
+}
+
+/* =========================
+   建造與升級防禦塔
+========================= */
+function buildCost(type){
+  const base=towerTypes[type].cost;
+  const discount=save.upgrades.discount*0.05;
+  return Math.max(1,Math.floor(base*(1-discount)));
+}
+
+function placeTower(x,y){
+  if(game.towers.length>=30){
+    toast("防禦塔已達 30 座上限！");
+    return;
+  }
+  const type=selectedType;
+  const cost=buildCost(type);
+  if(game.gold<cost){
+    toast("戰鬥金幣不足！");
+    return;
+  }
+  if(x<35||x>canvas.width-35||y<35||y>canvas.height-35){
+    return;
+  }
+  if(game.towers.some(t=>distance(t.x,t.y,x,y)<39)){
+    toast("防禦塔距離太近！");
+    return;
+  }
+  game.gold-=cost;
+  game.towers.push({
+    x,y,type,level:1,lastShot:0,
+    damage:towerTypes[type].damage*game.damageBonus,
+    range:towerTypes[type].range,
+    rate:towerTypes[type].rate
+  });
+  selectedTower=null;
+  updateBattleUI();
+}
+
+function upgradeSelectedTower(){
+  if(!selectedTower||!game)return;
+  const tower=selectedTower;
+  const cost=upgradeTowerCost(tower);
+  if(game.gold<cost){
+    toast("戰鬥金幣不足！");
+    return;
+  }
+  if(tower.level>=5){
+    toast("防禦塔已達最高等級！");
+    return;
+  }
+  game.gold-=cost;
+  tower.level++;
+  tower.damage*=1.55;
+  tower.range+=8;
+  tower.rate*=0.91;
+  updateBattleUI();
+  toast("防禦塔升級成功！");
+}
+
+function upgradeTowerCost(tower){
+  return Math.floor(towerTypes[tower.type].cost*0.55*tower.level);
+}
+
+function sellSelectedTower(){
+  if(!selectedTower||!game)return;
+  const index=game.towers.indexOf(selectedTower);
+  if(index<0)return;
+  const tower=game.towers[index];
+  game.gold+=Math.floor(towerTypes[tower.type].cost*0.35*tower.level);
+  game.towers.splice(index,1);
+  selectedTower=null;
+  updateBattleUI();
+  toast("防禦塔已拆除。");
+}
+
+/* =========================
+   滑鼠與觸控座標
+========================= */
+function canvasPosition(event){
+  const rect=canvas.getBoundingClientRect();
+  return {
+    x:(event.clientX-rect.left)*(canvas.width/rect.width),
+    y:(event.clientY-rect.top)*(canvas.height/rect.height)
+  };
+}
+
+canvas.addEventListener("click",event=>{
+  if(!game||game.gameOver||game.paused||game.eventWaiting)return;
+  if(!game.waveActive&&game.nextWavePending){
+    manualNextWave();
+    return;
+  }
+  const pos=canvasPosition(event);
+  const tower=game.towers.find(t=>distance(t.x,t.y,pos.x,pos.y)<22);
+  if(tower){
+    selectedTower=tower;
+    updateBattleUI();
+    return;
+  }
+  selectedTower=null;
+  placeTower(pos.x,pos.y);
+});
+
+function distance(x1,y1,x2,y2){
+  return Math.hypot(x1-x2,y1-y2);
+}
+
+function resizeCanvas(){
+  // Canvas 保持固定內部座標，CSS 自動縮放；點擊座標依比例換算。
+  drawGame();
+}
+
+/* =========================
+   戰鬥更新
+========================= */
+function loop(timestamp){
+  if(!running||!game)return;
+  if(!lastFrame)lastFrame=timestamp;
+  const dt=Math.min(0.05,(timestamp-lastFrame)/1000);
+  lastFrame=timestamp;
+
+  if(!game.paused&&!game.gameOver&&!game.eventWaiting){
+    updateGame(dt);
+  }
+  drawGame();
+  gameLoopId=requestAnimationFrame(loop);
+}
+
+function updateGame(dt){
+  if(game.waveActive&&game.spawnLeft>0){
+    spawnTimer+=dt;
+    if(spawnTimer>=1.05){
+      spawnTimer=0;
+      spawnEnemy();
+    }
+  }
+
+  const now=performance.now();
+
+  game.enemies.forEach(enemy=>{
+    if(enemy.dead)return;
+
+    if(enemy.burnUntil>now&&now-enemy.burnTick>500){
+      enemy.burnTick=now;
+      damageEnemy(enemy,5,false);
+    }
+
+    if(enemy.dead)return;
+    const slowed=enemy.slowUntil>now?0.55:1;
+    enemy.x-=enemy.speed*slowed*dt;
+
+    if(enemy.x<25){
+      enemy.dead=true;
+      game.hp-=enemy.boss?25:10;
+    }
+  });
+
+  game.enemies=game.enemies.filter(e=>!e.dead);
+
+  game.towers.forEach(tower=>{
+    if(now-tower.lastShot<tower.rate)return;
+    const target=game.enemies
+      .filter(e=>distance(tower.x,tower.y,e.x,e.y)<=tower.range)
+      .sort((a,b)=>a.x-b.x)[0];
+    if(!target)return;
+
+    tower.lastShot=now;
+    game.projectiles.push({
+      x:tower.x,y:tower.y,
+      target,
+      speed:360,
+      damage:tower.damage,
+      type:tower.type
+    });
+  });
+
+  game.projectiles.forEach(p=>{
+    if(!p.target||p.target.dead)return;
+    const dx=p.target.x-p.x;
+    const dy=p.target.y-p.y;
+    const d=Math.hypot(dx,dy);
+    const step=p.speed*dt;
+    if(d<step+8){
+      if(p.type==="ice"){
+        p.target.slowUntil=now+1800;
+        damageEnemy(p.target,p.damage,true);
+      }else if(p.type==="fire"){
+        game.enemies.forEach(e=>{
+          if(distance(e.x,e.y,p.target.x,p.target.y)<48){
+            damageEnemy(e,p.damage,true);
+            e.burnUntil=now+1800;
+          }
+        });
+      }else{
+        damageEnemy(p.target,p.damage,true);
+      }
+      p.hit=true;
+    }else{
+      p.x+=dx/d*step;
+      p.y+=dy/d*step;
+    }
+  });
+  game.projectiles=game.projectiles.filter(p=>!p.hit&&p.target&&!p.target.dead);
+
+  if(game.hp<=0){
+    game.hp=0;
+    endGame(false);
+    return;
+  }
+
+  if(game.waveActive&&game.spawnLeft===0&&game.enemies.length===0){
+    finishWave();
+  }
+  updateBattleUI();
+}
+
+function damageEnemy(enemy,damage,giveReward){
+  if(enemy.dead)return;
+  enemy.hp-=damage;
+  if(enemy.hp<=0){
+    enemy.dead=true;
+    if(giveReward){
+      const incomeBonus=1+save.upgrades.income*0.10;
+      game.gold+=Math.floor(enemy.reward*incomeBonus);
+      game.kills++;
+    }
+  }
+}
+
+/* =========================
+   繪圖
+========================= */
+function drawGame(){
+  if(!ctx||!game)return;
+  const w=canvas.width,h=canvas.height;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#14231e";
+  ctx.fillRect(0,0,w,h);
+
+  // 墓園地面
+  ctx.strokeStyle="#263c32";
+  ctx.lineWidth=1;
+  for(let x=0;x<w;x+=38){
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+  }
+  for(let y=0;y<h;y+=38){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+  }
+
+  // 墓碑裝飾
+  for(let i=0;i<12;i++){
+    const x=50+(i*97)%650;
+    const y=35+(i*67)%420;
+    ctx.fillStyle="#34443d";
+    ctx.fillRect(x,y,13,20);
+    ctx.beginPath();
+    ctx.arc(x+6.5,y,6.5,Math.PI,0);
+    ctx.fill();
+  }
+
+  // 敵人行進路線
+  ctx.strokeStyle="#66705a";
+  ctx.setLineDash([8,9]);
+  ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(w-5,25);ctx.lineTo(25,25);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 基地
+  ctx.fillStyle="#668a71";
+  ctx.fillRect(5,195,32,110);
+  ctx.fillStyle="#d7e5d0";
+  ctx.font="13px Arial";
+  ctx.fillText("基地",5,185);
+
+  // 防禦塔
+  game.towers.forEach(t=>{
+    const type=towerTypes[t.type];
+    if(t===selectedTower){
+      ctx.beginPath();
+      ctx.arc(t.x,t.y,t.range,0,Math.PI*2);
+      ctx.strokeStyle="#ffffff55";
+      ctx.lineWidth=1;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,17,0,Math.PI*2);
+    ctx.fillStyle=type.color;
+    ctx.fill();
+    ctx.strokeStyle=t===selectedTower?"#fff":"#18202a";
+    ctx.lineWidth=t===selectedTower?4:2;
+    ctx.stroke();
+    ctx.fillStyle="#101820";
+    ctx.font="bold 13px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(t.level,t.x,t.y+5);
+    ctx.textAlign="left";
+  });
+
+  // 怪物
+  game.enemies.forEach(e=>{
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);
+    ctx.fillStyle=e.boss?"#a92d4c":"#78a34f";
+    ctx.fill();
+    ctx.strokeStyle=e.slowUntil>performance.now()?"#72dfff":"#263b2a";
+    ctx.lineWidth=3;
+    ctx.stroke();
+
+    const barW=e.boss?48:30;
+    ctx.fillStyle="#291c24";
+    ctx.fillRect(e.x-barW/2,e.y-e.radius-12,barW,5);
+    ctx.fillStyle="#ef5263";
+    ctx.fillRect(e.x-barW/2,e.y-e.radius-12,barW*Math.max(0,e.hp/e.maxHp),5);
+    if(e.boss){
+      ctx.fillStyle="#fff";
+      ctx.font="11px Arial";
+      ctx.textAlign="center";
+      ctx.fillText("BOSS",e.x,e.y-29);
+      ctx.textAlign="left";
+    }
+  });
+
+  // 子彈
+  game.projectiles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,5,0,Math.PI*2);
+    ctx.fillStyle=towerTypes[p.type].color;
+    ctx.fill();
+  });
+
+  if(game.paused){
+    ctx.fillStyle="#0009";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#fff";
+    ctx.font="bold 34px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("已暫停",w/2,h/2);
+    ctx.textAlign="left";
+  }else if(!game.waveActive&&game.nextWavePending&&!game.eventWaiting){
+    ctx.fillStyle="#0008";
+    ctx.fillRect(0,h-48,w,48);
+    ctx.fillStyle="#ffe29a";
+    ctx.font="bold 16px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(autoNext?"準備下一波……":"點擊地圖繼續下一波",w/2,h-18);
+    ctx.textAlign="left";
+  }
+}
+
+/* =========================
+   UI 更新
+========================= */
+function updateBattleUI(){
+  if(!game)return;
+  document.getElementById("waveText").textContent=game.wave;
+  document.getElementById("goldText").textContent=Math.floor(game.gold);
+  document.getElementById("hpText").textContent=Math.ceil(game.hp)+"/"+game.maxHp;
+  document.getElementById("enemyText").textContent=game.enemies.length+game.spawnLeft;
+  document.getElementById("towerCount").textContent=game.towers.length;
+
+  const info=document.getElementById("selectedInfo");
+  const upgradeBtn=document.getElementById("upgradeTowerBtn");
+  const sellBtn=document.getElementById("sellTowerBtn");
+
+  if(selectedTower&&game.towers.includes(selectedTower)){
+    const t=selectedTower;
+    const cost=upgradeTowerCost(t);
+    info.textContent=
+      towerTypes[t.type].name+"｜等級 "+t.level+
+      "｜傷害 "+Math.floor(t.damage)+
+      "｜升級費用 "+cost+" 金幣";
+    upgradeBtn.disabled=t.level>=5||game.gold<cost;
+    upgradeBtn.textContent=t.level>=5?"已達最高等級":"升級（"+cost+" 金幣）";
+    sellBtn.disabled=false;
+  }else{
+    info.textContent="點擊地圖上的防禦塔以選取。";
+    upgradeBtn.disabled=true;
+    upgradeBtn.textContent="升級防禦塔";
+    sellBtn.disabled=true;
+  }
+}
+
+/* =========================
+   遊戲結束
+========================= */
+function endGame(won){
+  if(!game||game.gameOver)return;
+  game.gameOver=true;
+  running=false;
+  save.games++;
+  save.best=Math.max(save.best,game.wave);
+  save.kills+=game.kills;
+  if(won)save.wins++;
+  save.lastRecord=
+    (difficultySettings[game.difficulty].name)+"難度，第 "+game.wave+" 波，擊殺 "+game.kills+" 隻怪物";
+  saveData();
+
+  document.getElementById("endTitle").textContent=won?"🏆 防守成功！":"💀 基地失守";
+  document.getElementById("endText").textContent=
+    "本次抵達第 "+game.wave+" 波，擊殺 "+game.kills+
+    " 隻怪物。剩餘基地生命："+game.hp+"。";
+  document.getElementById("endOverlay").classList.remove("hidden");
+}
+
+/* =========================
+   全螢幕
+========================= */
+async function toggleFullscreen(){
+  try{
+    if(!document.fullscreenElement){
+      if(!document.documentElement.requestFullscreen){
+        toast("目前瀏覽器不支援全螢幕功能。");
+        return;
+      }
+      await document.documentElement.requestFullscreen();
+    }else{
+      await document.exitFullscreen();
+    }
+  }catch(error){
+    toast("無法切換全螢幕，請確認瀏覽器權限。");
+  }
+}
+
+document.getElementById("fullscreenBtn").addEventListener("click",toggleFullscreen);
+
+document.addEventListener("fullscreenchange",()=>{
+  const label=document.fullscreenElement?"⛶ 離開全螢幕":"⛶ 全螢幕";
+  document.getElementById("fullscreenBtn").textContent=label;
+  document.getElementById("battleFullscreen").textContent=label;
+  setTimeout(resizeCanvas,100);
+});
+
+document.addEventListener("keydown",event=>{
+  if(event.key.toLowerCase()==="f"&&!event.repeat){
+    if(!event.target.matches("input,textarea,select")){
+      toggleFullscreen();
+    }
+  }
+});
+
+/* =========================
+   啟動
+========================= */
+updateHome();
+showScreen("homeScreen");
 </script>
 </body>
 </html>
