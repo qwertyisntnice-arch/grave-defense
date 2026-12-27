@@ -37,6 +37,10 @@ canvas{display:block;width:100%;height:auto;border:2px solid #405448;border-radi
 .modal{background:#19263a;border:1px solid #60738e;border-radius:15px;padding:22px;width:min(440px,100%);text-align:center}
 .modal button{margin:5px}
 select{width:100%;margin:5px 0 10px}
+.accountInput{display:block;width:100%;padding:11px 12px;margin:7px 0;border:1px solid #526783;border-radius:8px;background:#101a29;color:#edf3ff;font-size:15px}
+.accountActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.accountActions button{flex:1;min-width:130px}
+.accountStatus{margin:8px 0 0;line-height:1.55}
 footer{text-align:center;color:#718198;font-size:12px;padding:20px}
 .saleBanner{background:#47351b;border:1px solid #a87d32;color:#ffe3a1;border-radius:9px;padding:11px;margin:10px 0;font-weight:bold}
 .skillBtn{width:100%;text-align:left;margin:4px 0;background:#354768;border:1px solid #62789b}
@@ -66,6 +70,25 @@ footer{text-align:center;color:#718198;font-size:12px;padding:20px}
    <div class="stat">累計勝場<strong id="winsHome">0</strong></div>
   </div>
  </div>
+ <section class="panel" id="accountPanel">
+  <h2>🔐 帳號登入與雲端存檔</h2>
+  <p class="muted">註冊或登入同一個電子郵件帳號，即可在不同裝置載入同一份遊戲進度。未登入時仍可使用本機存檔。</p>
+  <div id="accountLoggedOut">
+   <input class="accountInput" id="accountEmail" type="email" autocomplete="email" placeholder="電子郵件地址">
+   <input class="accountInput" id="accountPassword" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字元）">
+   <div class="accountActions">
+    <button class="primary" id="registerBtn" type="button" onclick="registerAccount()">建立新帳號</button>
+    <button class="blue" id="loginBtn" type="button" onclick="loginAccount()">登入並同步進度</button>
+   </div>
+  </div>
+  <div id="accountLoggedIn" class="hidden">
+   <p>目前登入：<strong id="accountUserEmail"></strong></p>
+   <p class="muted">此帳號的雲端進度會在登入後自動載入，遊戲存檔變更也會自動同步。</p>
+   <button class="red" type="button" onclick="logoutAccount()">登出帳號</button>
+  </div>
+  <p id="cloudStatus" class="accountStatus muted" role="status">尚未設定雲端服務：目前使用本機存檔。請先依附檔設定 Supabase，啟用跨裝置同步。</p>
+  <p id="authMessage" class="accountStatus muted" role="status"></p>
+ </section>
  <div class="grid">
   <div class="card">
    <h3>🌙 開始防守</h3>
@@ -216,10 +239,20 @@ footer{text-align:center;color:#718198;font-size:12px;padding:20px}
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#283b54;padding:12px 18px;border-radius:9px;z-index:20"></div>
 <footer>Grave Defense · 墓園防衛戰</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+
+/* 雲端帳號設定：請將下方兩個值換成 Supabase 專案的 Project URL 與 Publishable/anon key。
+   請勿放入 service_role 或 secret key。 */
+const SUPABASE_URL="https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+const CLOUD_CONFIGURED=!!(window.supabase&&SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes("YOUR-PROJECT")&&SUPABASE_ANON_KEY&&!SUPABASE_ANON_KEY.includes("YOUR_SUPABASE"));
+const cloud={client:CLOUD_CONFIGURED?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null,user:null,ready:false,loading:false,timer:null,writeChain:Promise.resolve(),lastError:""};
 const SAVE_KEY="graveDefense_complete_v2";
+const GUEST_SAVE_KEY=SAVE_KEY+"_guest";
+const ACCOUNT_SAVE_PREFIX=SAVE_KEY+"_account_";
 const defaultSave={
  tokens:0,best:0,wins:0,kills:0,games:0,lastRecord:"",
  unlocked:{ice:true,fire:true,dark:true},
@@ -240,10 +273,149 @@ function mergeSave(a,b){
 let save;
 try{save=mergeSave(defaultSave,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}
 catch(e){save=structuredClone(defaultSave);}
-function saveData(){localStorage.setItem(SAVE_KEY,JSON.stringify(save));updateHome();}
+if(!localStorage.getItem(GUEST_SAVE_KEY))localStorage.setItem(GUEST_SAVE_KEY,JSON.stringify(save));
+function saveData(){
+ const snapshot=JSON.stringify(save);
+ localStorage.setItem(SAVE_KEY,snapshot);
+ if(cloud.user&&cloud.ready)localStorage.setItem(ACCOUNT_SAVE_PREFIX+cloud.user.id,snapshot);
+ else localStorage.setItem(GUEST_SAVE_KEY,snapshot);
+ updateHome();
+ scheduleCloudSave();
+}
 function toast(s){
  const el=$("toast");el.textContent=s;el.style.display="block";
  clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",2200);
+}
+function setAuthMessage(message,isError=false){
+ const el=$("authMessage");if(!el)return;el.textContent=message||"";el.style.color=isError?"#ff9da9":"#9eacc2";
+}
+function renderAccount(){
+ const loggedIn=!!cloud.user;
+ $("accountLoggedOut").classList.toggle("hidden",loggedIn);
+ $("accountLoggedIn").classList.toggle("hidden",!loggedIn);
+ if(loggedIn)$("accountUserEmail").textContent=cloud.user.email||"已登入帳號";
+ if(!CLOUD_CONFIGURED){$("cloudStatus").textContent="尚未設定 Supabase：目前遊戲可正常使用，但存檔只會留在這台裝置。完成附檔設定後即可跨裝置同步。";return;}
+ if(cloud.loading)$("cloudStatus").textContent="正在讀取雲端存檔…";
+ else if(loggedIn&&cloud.ready)$("cloudStatus").textContent="☁️ 已登入並啟用雲端同步。進度會自動保存至此帳號。";
+ else if(loggedIn)$("cloudStatus").textContent="帳號已登入，雲端同步尚未完成。";
+ else $("cloudStatus").textContent="尚未登入：目前使用本機存檔。登入同一帳號即可在不同裝置同步。";
+}
+function scheduleCloudSave(){
+ if(!cloud.client||!cloud.user||!cloud.ready||cloud.loading)return;
+ if(cloud.timer)clearTimeout(cloud.timer);
+ $("cloudStatus").textContent="☁️ 存檔變更待同步…";
+ cloud.timer=setTimeout(()=>{cloud.timer=null;syncCloudNow();},700);
+}
+async function syncCloudNow(){
+ if(!cloud.client||!cloud.user||!cloud.ready||cloud.loading)return;
+ const userId=cloud.user.id;
+ const snapshot=JSON.parse(JSON.stringify(save));
+ cloud.writeChain=cloud.writeChain.then(async()=>{
+  if(!cloud.user||cloud.user.id!==userId)return;
+  const {error}=await cloud.client.from("game_saves").upsert({user_id:userId,save_data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error){cloud.lastError=error.message;$("cloudStatus").textContent="雲端同步失敗："+error.message;console.error("Cloud save failed",error);return;}
+  cloud.lastError="";if(cloud.user&&cloud.user.id===userId)$("cloudStatus").textContent="☁️ 雲端存檔已同步。";
+ }).catch(error=>{cloud.lastError=error.message||String(error);$("cloudStatus").textContent="雲端同步失敗："+cloud.lastError;});
+ return cloud.writeChain;
+}
+async function loadCloudSave(user){
+ cloud.loading=true;cloud.ready=false;renderAccount();
+ try{
+  const {data,error}=await cloud.client.from("game_saves").select("save_data,updated_at").eq("user_id",user.id).maybeSingle();
+  if(error)throw error;
+  if(data&&data.save_data&&typeof data.save_data==="object"){
+   /* 已有雲端紀錄時，以雲端為準，避免不同裝置各自累積出不同進度。 */
+   save=mergeSave(defaultSave,data.save_data);
+   const snapshot=JSON.stringify(save);
+   localStorage.setItem(SAVE_KEY,snapshot);
+   localStorage.setItem(ACCOUNT_SAVE_PREFIX+user.id,snapshot);
+   updateHome();
+   setAuthMessage("已載入此帳號的雲端遊戲進度。",false);
+  }else{
+   /* 首次使用此帳號：優先載入該帳號在本機的快取；沒有時才遷移訪客舊存檔。 */
+   const accountCache=localStorage.getItem(ACCOUNT_SAVE_PREFIX+user.id);
+   const guestCache=localStorage.getItem(GUEST_SAVE_KEY);
+   if(accountCache)save=mergeSave(defaultSave,JSON.parse(accountCache));
+   else if(guestCache)save=mergeSave(defaultSave,JSON.parse(guestCache));
+   const snapshot=JSON.stringify(save);
+   localStorage.setItem(SAVE_KEY,snapshot);
+   localStorage.setItem(ACCOUNT_SAVE_PREFIX+user.id,snapshot);
+   updateHome();
+  }
+  cloud.ready=true;cloud.loading=false;renderAccount();
+  if(!data)await syncCloudNow();
+  else toast("雲端遊戲進度載入完成！");
+ }catch(error){
+  cloud.loading=false;cloud.ready=false;cloud.lastError=error.message||String(error);
+  $("cloudStatus").textContent="雲端存檔讀取失敗："+cloud.lastError+"（本機遊戲仍可使用）";
+  setAuthMessage("請確認 SQL 資料表與 RLS 政策已建立。",true);
+  console.error("Cloud load failed",error);
+ }
+}
+async function handleAuthSession(session){
+ const user=session&&session.user?session.user:null;
+ if(!user){cloud.user=null;cloud.ready=false;cloud.loading=false;renderAccount();return;}
+ if(cloud.user&&cloud.user.id===user.id&&(cloud.loading||cloud.ready)){renderAccount();return;}
+ cloud.user=user;cloud.ready=false;cloud.loading=true;renderAccount();
+ await loadCloudSave(user);
+}
+function initCloudAuth(){
+ renderAccount();
+ if(!cloud.client)return;
+ cloud.client.auth.onAuthStateChange((event,session)=>{
+  /* 延後執行資料庫請求，避免在 Auth callback 內重入 Supabase client。 */
+  if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){
+   setTimeout(()=>handleAuthSession(session),0);
+  }
+ });
+ cloud.client.auth.getSession().then(({data,error})=>{
+  if(error){setAuthMessage("讀取登入狀態失敗："+error.message,true);return;}
+  handleAuthSession(data.session);
+ }).catch(error=>setAuthMessage("讀取登入狀態失敗："+(error.message||error),true));
+}
+function getAuthInputs(){
+ const email=$("accountEmail").value.trim().toLowerCase();
+ const password=$("accountPassword").value;
+ if(!email||!/^\S+@\S+\.\S+$/.test(email)){setAuthMessage("請輸入正確的電子郵件地址。",true);return null;}
+ if(!password||password.length<6){setAuthMessage("密碼至少需要 6 個字元。",true);return null;}
+ return {email,password};
+}
+async function registerAccount(){
+ if(!cloud.client){setAuthMessage("尚未設定雲端服務。請先填入 Supabase URL 和 Publishable/anon key，並建立 game_saves 資料表。",true);return;}
+ const credentials=getAuthInputs();if(!credentials)return;
+ $("registerBtn").disabled=$("loginBtn").disabled=true;setAuthMessage("正在建立帳號…");
+ try{
+  const options={};
+  if(location.protocol==="https:"||location.protocol==="http:")options.emailRedirectTo=location.href.split("#")[0];
+  const {data,error}=await cloud.client.auth.signUp({email:credentials.email,password:credentials.password,options});
+  if(error)throw error;
+  if(data.session){await handleAuthSession(data.session);setAuthMessage("帳號建立成功，已登入並開始同步。",false);}
+  else setAuthMessage("註冊申請已送出！請到電子郵件收取驗證信，完成驗證後回到此頁登入。若未收到，請檢查垃圾郵件匣。",false);
+ }catch(error){setAuthMessage("註冊失敗："+(error.message||String(error)),true);}
+ finally{$("registerBtn").disabled=$("loginBtn").disabled=false;}
+}
+async function loginAccount(){
+ if(!cloud.client){setAuthMessage("尚未設定雲端服務。請先填入 Supabase URL 和 Publishable/anon key，並建立 game_saves 資料表。",true);return;}
+ const credentials=getAuthInputs();if(!credentials)return;
+ $("registerBtn").disabled=$("loginBtn").disabled=true;setAuthMessage("正在登入…");
+ try{
+  const {data,error}=await cloud.client.auth.signInWithPassword(credentials);
+  if(error)throw error;
+  await handleAuthSession(data.session);
+  setAuthMessage("登入成功！正在同步帳號存檔。",false);
+ }catch(error){setAuthMessage("登入失敗："+(error.message||String(error)),true);}
+ finally{$("registerBtn").disabled=$("loginBtn").disabled=false;}
+}
+async function logoutAccount(){
+ if(!cloud.client)return;
+ if(cloud.timer){clearTimeout(cloud.timer);cloud.timer=null;}
+ await syncCloudNow();
+ const {error}=await cloud.client.auth.signOut();
+ if(error){setAuthMessage("登出失敗："+error.message,true);return;}
+ cloud.user=null;cloud.ready=false;cloud.loading=false;
+ const guestCache=localStorage.getItem(GUEST_SAVE_KEY);
+ if(guestCache){try{save=mergeSave(defaultSave,JSON.parse(guestCache));localStorage.setItem(SAVE_KEY,JSON.stringify(save));updateHome();}catch(e){console.warn("Guest save restore failed",e);}}
+ renderAccount();setAuthMessage("已登出。訪客存檔與帳號雲端存檔分開保存。",false);
 }
 function showScreen(id){
  ["home","shop","records","battle"].forEach(x=>$(x).classList.add("hidden"));
@@ -934,11 +1106,14 @@ document.addEventListener("keydown",e=>{
 
 updateHome();
 showScreen("home");
+initCloudAuth();
 updateSaleBanner();
 setInterval(()=>{
  if(shopSale&&Date.now()>=shopSale.expiresAt){shopSale=null;if(!$("shop").classList.contains("hidden"))renderShop(currentShopTab);}
  else updateSaleBanner();
 },1000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&cloud.user&&cloud.ready){if(cloud.timer){clearTimeout(cloud.timer);cloud.timer=null;}syncCloudNow();}});
+window.addEventListener("beforeunload",()=>{if(cloud.timer&&cloud.user&&cloud.ready){clearTimeout(cloud.timer);syncCloudNow();}});
 </script>
 </body>
 </html>
